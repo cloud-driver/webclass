@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JavaScript DOM Practice</title>
+  <style>
+    .container {
+      display: flex;
+      gap: 40px;
+      margin-top: 30px;
+    }
+
+    .section {
+      width: 300px;
+    }
+
+    .section img {
+      width: 250px;
+      height: auto;
+    }
+
+    .border {
+      border: 6px double black;
+    }
+
+    .changed {
+      color: blue;
+      font-size: 32px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="section">
+      <p>Hello!</p>
+      <p id="text1">Nice to meet you!</p>
+      <img id="img1" src="lena.png" alt="Lena">
+      <br>
+      <button onclick="addBorder()">Add Border</button>
+      <button onclick="changeColor()">Change Color</button>
+    </div>
+  </div>
+
+  <script>
+    function addBorder() {
+      document.getElementById("img1")
+        .classList.add("border");
+    }
+
+    function changeColor() {
+      document.getElementById("text1")
+        .classList.add("changed");
+    }
+  </script>
+
+</body>
+</html>
