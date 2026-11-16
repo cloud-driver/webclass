@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Draggable Canvas</title>
+  <style>
+    canvas {
+      border: 1px solid black;
+      cursor: grab;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="myCanvas" width="480" height="240"></canvas>
+
+  <script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const rectangles = [
+      {
+        x: 0, y: 0,
+        width: 240, height: 120,
+        color: "rgba(255, 0, 0, 0.9)"
+      },
+      {
+        x: 80, y: 48,
+        width: 240, height: 120,
+        color: "rgba(0, 0, 255, 0.5)"
+      }
+    ];
+
+    let selected = null;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      rectangles.forEach(rect => {
+        ctx.fillStyle = rect.color;
+        ctx.fillRect(
+          rect.x, rect.y,
+          rect.width, rect.height
+        );
+      });
+    }
+
+    function getPosition(e) {
+      const bounds = canvas.getBoundingClientRect();
+
+      return {
+        x: (e.clientX - bounds.left) *
+           canvas.width / bounds.width,
+        y: (e.clientY - bounds.top) *
+           canvas.height / bounds.height
+      };
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      const pos = getPosition(e);
+
+      // Check from topmost rectangle
+      for (let i = rectangles.length - 1; i >= 0; i--) {
+        const rect = rectangles[i];
+
+        if (
+          pos.x >= rect.x &&
+          pos.x <= rect.x + rect.width &&
+          pos.y >= rect.y &&
+          pos.y <= rect.y + rect.height
+        ) {
+          selected = rect;
+          offsetX = pos.x - rect.x;
+          offsetY = pos.y - rect.y;
+
+          canvas.setPointerCapture(e.pointerId);
+          canvas.style.cursor = "grabbing";
+          break;
+        }
+      }
+    });
+
+    canvas.addEventListener("pointermove", e => {
+      if (!selected) return;
+
+      const pos = getPosition(e);
+
+      selected.x = pos.x - offsetX;
+      selected.y = pos.y - offsetY;
+
+      draw();
+    });
+
+    function stopDragging() {
+      selected = null;
+      canvas.style.cursor = "grab";
+    }
+
+    canvas.addEventListener("pointerup", stopDragging);
+    canvas.addEventListener("pointercancel", stopDragging);
+
+    draw();
+  </script>
+
+</body>
+</html>
