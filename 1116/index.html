@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARC STUDY - Canvas Geometry</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #2b2b2b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    }
+    .poster {
+      position: relative;
+      width: 800px;
+      height: 980px;
+      background-color: #f4f1e6;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .text-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .header {
+      position: absolute;
+      top: 28px;
+      left: 40px;
+    }
+    .eyebrow {
+      font-size: 14px;
+      font-weight: 700;
+      color: #5a635e;
+      letter-spacing: 0.5px;
+    }
+    .title {
+      font-size: 58px;
+      font-weight: 900;
+      color: #294c48;
+      line-height: 1.05;
+      margin-top: 6px;
+      margin-left: -3px;
+    }
+    .subtitle {
+      font-size: 18px;
+      font-weight: 500;
+      color: #5a635e;
+      margin-top: 8px;
+    }
+    .panel-label {
+      position: absolute;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .label-01 {
+      left: 62px;
+      top: 494px;
+      color: #294c48;
+    }
+    .label-02 {
+      left: 422px;
+      top: 494px;
+      color: #f7dfa8;
+    }
+    .label-03 {
+      left: 62px;
+      top: 854px;
+      color: #294c48;
+    }
+    .label-04 {
+      left: 422px;
+      top: 854px;
+      color: #294c48;
+    }
+    .footer {
+      position: absolute;
+      top: 896px;
+      left: 40px;
+    }
+    .footer-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #294c48;
+    }
+    .footer-sub {
+      font-size: 15px;
+      font-weight: 500;
+      color: #5a635e;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="poster">
+  <canvas id="artCanvas" width="800" height="980"></canvas>
+  <div class="text-layer">
+    <div class="header">
+      <div class="eyebrow">FORM / COLOUR / ANGLE</div>
+      <div class="title">ARC STUDY</div>
+      <div class="subtitle">One circle. Many possibilities.</div>
+    </div>
+
+    <div class="panel-label label-01">01 / HALF CIRCLE / 180°</div>
+    <div class="panel-label label-02">02 / QUARTER SECTORS / 90°</div>
+    <div class="panel-label label-03">03 / THREE QUARTERS / 270°</div>
+    <div class="panel-label label-04">04 / OPEN ARCS / 120°</div>
+
+    <div class="footer">
+      <div class="footer-title">CIRCULAR THINKING</div>
+      <div class="footer-sub">Canvas geometry / beginPath · arc · fill · stroke</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('artCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const COLORS = {
+    bgMain: '#f4f1e6',
+    darkGreen: '#294c48',
+    box1Bg: '#ecc4a7',
+    terracotta: '#b3543d',
+    box2Bg: '#294c48',
+    creamYellow: '#f7dfa8',
+    salmon: '#e19077',
+    box3Bg: '#dd8e78',
+    offWhite: '#f4f0e1',
+    darkBrown: '#814030',
+    box4Bg: '#ead9be'
+  };
+
+  ctx.fillStyle = COLORS.bgMain;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  function drawPanel01(x, y) {
+    const size = 360;
+
+    ctx.fillStyle = COLORS.box1Bg;
+    ctx.fillRect(x, y, size, size);
+
+    const cx = x + size / 2;
+    const cy = y + 195;
+    const radius = 122;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, Math.PI, 0, false);
+    ctx.closePath();
+    ctx.fillStyle = COLORS.terracotta;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx - radius, cy + 20);
+    ctx.lineTo(cx + radius, cy + 20);
+    ctx.strokeStyle = COLORS.terracotta;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+  }
+
+  function drawPanel02(x, y) {
+    const size = 360;
+
+    ctx.fillStyle = COLORS.box2Bg;
+    ctx.fillRect(x, y, size, size);
+
+    const cx1 = x + 65;
+    const cy1 = y + 65;
+    const r1 = 215;
+
+    ctx.beginPath();
+    ctx.moveTo(cx1, cy1);
+    ctx.arc(cx1, cy1, r1, 0, Math.PI / 2, false);
+    ctx.closePath();
+    ctx.fillStyle = COLORS.creamYellow;
+    ctx.fill();
+
+    const cx2 = x + 280;
+    const cy2 = y + 280;
+    const r2 = 90;
+
+    ctx.beginPath();
+    ctx.moveTo(cx2, cy2);
+    ctx.arc(cx2, cy2, r2, Math.PI, Math.PI * 1.5, false);
+    ctx.closePath();
+    ctx.fillStyle = COLORS.salmon;
+    ctx.fill();
+  }
+
+  function drawPanel03(x, y) {
+    const size = 360;
+
+    ctx.fillStyle = COLORS.box3Bg;
+    ctx.fillRect(x, y, size, size);
+
+    const cx = x + 175;
+    const cy = y + 175;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, 128, 0, Math.PI * 1.5, false);
+    ctx.closePath();
+    ctx.fillStyle = COLORS.offWhite;
+    ctx.fill();
+
+    const offset = 12;
+    ctx.beginPath();
+    ctx.moveTo(cx + offset, cy - offset);
+    ctx.arc(cx + offset, cy - offset, 84, Math.PI * 1.5, 0, false);
+    ctx.closePath();
+    ctx.fillStyle = COLORS.darkBrown;
+    ctx.fill();
+  }
+
+  function drawPanel04(x, y) {
+    const size = 360;
+
+    ctx.fillStyle = COLORS.box4Bg;
+    ctx.fillRect(x, y, size, size);
+
+    const cx = x + size / 2;
+    const cy = y + 235;
+
+    const startAngle = (-150 * Math.PI) / 180;
+    const endAngle = (-30 * Math.PI) / 180;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 118, startAngle, endAngle, false);
+    ctx.strokeStyle = COLORS.darkGreen;
+    ctx.lineWidth = 24;
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, 76, startAngle, endAngle, false);
+    ctx.strokeStyle = COLORS.terracotta;
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+  }
+
+  drawPanel01(40, 170);
+  drawPanel02(400, 170);
+  drawPanel03(40, 530);
+  drawPanel04(400, 530);
+</script>
+
+</body>
+</html>
