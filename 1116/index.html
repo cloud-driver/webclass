@@ -13,123 +13,59 @@
     body {
       background-color: #2b2b2b;
       display: flex;
+      flex-direction: column;
       justify-content: center;
       align-items: center;
       min-height: 100vh;
+      gap: 24px;
       font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
     }
     .poster {
       position: relative;
-      width: 800px;
-      height: 980px;
+      width: 440px;
+      height: 440px;
       background-color: #f4f1e6;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      display: flex;
+      justify-content: center;
+      align-items: center;
     }
     canvas {
       display: block;
       width: 100%;
       height: 100%;
     }
-    .text-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-    .header {
-      position: absolute;
-      top: 28px;
-      left: 40px;
-    }
-    .eyebrow {
+    .toggle-btn {
+      background-color: #f4f1e6;
+      border: 2px solid #294c48;
+      color: #294c48;
+      font-family: inherit;
       font-size: 14px;
-      font-weight: 700;
-      color: #5a635e;
-      letter-spacing: 0.5px;
-    }
-    .title {
-      font-size: 58px;
-      font-weight: 900;
-      color: #294c48;
-      line-height: 1.05;
-      margin-top: 6px;
-      margin-left: -3px;
-    }
-    .subtitle {
-      font-size: 18px;
-      font-weight: 500;
-      color: #5a635e;
-      margin-top: 8px;
-    }
-    .panel-label {
-      position: absolute;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-    }
-    .label-01 {
-      left: 62px;
-      top: 494px;
-      color: #294c48;
-    }
-    .label-02 {
-      left: 422px;
-      top: 494px;
-      color: #f7dfa8;
-    }
-    .label-03 {
-      left: 62px;
-      top: 854px;
-      color: #294c48;
-    }
-    .label-04 {
-      left: 422px;
-      top: 854px;
-      color: #294c48;
-    }
-    .footer {
-      position: absolute;
-      top: 896px;
-      left: 40px;
-    }
-    .footer-title {
-      font-size: 16px;
       font-weight: 800;
-      color: #294c48;
+      padding: 10px 28px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all 0.2s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
     }
-    .footer-sub {
-      font-size: 15px;
-      font-weight: 500;
-      color: #5a635e;
-      margin-top: 8px;
+    .toggle-btn:hover {
+      background-color: #294c48;
+      color: #f4f1e6;
     }
   </style>
 </head>
 <body>
 
 <div class="poster">
-  <canvas id="artCanvas" width="800" height="980"></canvas>
-  <div class="text-layer">
-    <div class="header">
-      <div class="eyebrow">FORM / COLOUR / ANGLE</div>
-      <div class="title">ARC STUDY</div>
-      <div class="subtitle">One circle. Many possibilities.</div>
-    </div>
-
-    <div class="panel-label label-01">01 / HALF CIRCLE / 180°</div>
-    <div class="panel-label label-02">02 / QUARTER SECTORS / 90°</div>
-    <div class="panel-label label-03">03 / THREE QUARTERS / 270°</div>
-    <div class="panel-label label-04">04 / OPEN ARCS / 120°</div>
-
-    <div class="footer">
-      <div class="footer-title">CIRCULAR THINKING</div>
-      <div class="footer-sub">Canvas geometry / beginPath · arc · fill · stroke</div>
-    </div>
-  </div>
+  <canvas id="artCanvas" width="440" height="440"></canvas>
 </div>
+
+<button class="toggle-btn" id="switchBtn">SWITCH</button>
 
 <script>
   const canvas = document.getElementById('artCanvas');
   const ctx = canvas.getContext('2d');
+  const switchBtn = document.getElementById('switchBtn');
 
   const COLORS = {
     bgMain: '#f4f1e6',
@@ -145,8 +81,10 @@
     box4Bg: '#ead9be'
   };
 
-  ctx.fillStyle = COLORS.bgMain;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  function clearBackground() {
+    ctx.fillStyle = COLORS.bgMain;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
 
   function drawPanel01(x, y) {
     const size = 360;
@@ -253,10 +191,22 @@
     ctx.stroke();
   }
 
-  drawPanel01(40, 170);
-  drawPanel02(400, 170);
-  drawPanel03(40, 530);
-  drawPanel04(400, 530);
+  const drawFns = [drawPanel01, drawPanel02, drawPanel03, drawPanel04];
+  let currentIndex = 0;
+
+  function render() {
+    clearBackground();
+    const offsetX = (canvas.width - 360) / 2;
+    const offsetY = (canvas.height - 360) / 2;
+    drawFns[currentIndex](offsetX, offsetY);
+  }
+
+  switchBtn.addEventListener('click', () => {
+    currentIndex = (currentIndex + 1) % drawFns.length;
+    render();
+  });
+
+  render();
 </script>
 
 </body>

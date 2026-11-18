@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>時鐘作業</title>
+  <style>
+    body {
+      margin: 36px 24px;
+      background: #eeede3;
+      color: #443829;
+      font-family: Arial, sans-serif;
+    }
+    main {
+      max-width: 580px;
+      margin: 0 auto;
+    }
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas id="clock" width="880" height="880" role="img" aria-label="指針時鐘"></canvas>
+  </main>
+
+  <script>
+    const canvas = document.querySelector("#clock");
+    const ctx = canvas.getContext("2d");
+    const radius = 204;
+    const romanNumbers = ["XII", "III", "VI", "IX"];
+
+    ctx.scale(2, 2);
+    ctx.translate(220, 220);
+
+    function drawFace() {
+      const gradient = ctx.createLinearGradient(-130, -170, 140, 180);
+      gradient.addColorStop(0, "#fff1ca");
+      gradient.addColorStop(1, "#d7b78e");
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = "#6b4a35";
+      ctx.stroke();
+
+      for (let i = 0; i < 60; i++) {
+        const angle = i * Math.PI / 30;
+        const isHour = i % 5 === 0;
+        const inner = isHour ? 172 : 183;
+        const outer = 191;
+
+        ctx.beginPath();
+        ctx.moveTo(Math.sin(angle) * inner, -Math.cos(angle) * inner);
+        ctx.lineTo(Math.sin(angle) * outer, -Math.cos(angle) * outer);
+        ctx.lineWidth = isHour ? 3 : 1;
+        ctx.strokeStyle = isHour ? "#533d2f" : "#826e57";
+        ctx.stroke();
+      }
+
+      ctx.font = "bold 21px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#523a2b";
+      for (let i = 0; i < 4; i++) {
+        const angle = i * Math.PI / 2;
+        ctx.fillText(romanNumbers[i], Math.sin(angle) * 148, -Math.cos(angle) * 148);
+      }
+    }
+
+    function drawHand(angle, color, points) {
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(points[0][0], points[0][1]);
+      for (const [x, y] of points.slice(1)) {
+        ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawClock() {
+      const now = new Date();
+      const hour = now.getHours();
+      const minute = now.getMinutes();
+      const second = now.getSeconds();
+      const time = [hour, minute, second].map(value => String(value).padStart(2, "0")).join(":");
+
+      ctx.clearRect(-220, -220, 440, 440);
+      drawFace();
+
+      ctx.fillStyle = "#f7e5be";
+      ctx.fillRect(-48, 87, 96, 27);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "#a18a6e";
+      ctx.strokeRect(-48, 87, 96, 27);
+      ctx.fillStyle = "#473629";
+      ctx.font = "17px monospace";
+      ctx.fillText(time, 0, 100.5);
+
+      drawHand((hour % 12 + minute / 60 + second / 3600) * Math.PI / 6,
+        "#684437", [[0, -91], [10, -63], [6, 13], [-6, 13], [-10, -63]]);
+      drawHand((minute + second / 60) * Math.PI / 30,
+        "#315957", [[0, -126], [6, -104], [3, 16], [-3, 16], [-6, -104]]);
+      drawHand(second * Math.PI / 30,
+        "#a73532", [[0, -160], [2, -145], [2, 24], [-2, 24], [-2, -145]]);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#503629";
+      ctx.fill();
+      setTimeout(drawClock, 1000 - Date.now() % 1000);
+    }
+
+    drawClock();
+  </script>
+</body>
+</html>
