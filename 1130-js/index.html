@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>Create Your Own Scrolling World</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 30px;
+        }
+        canvas {
+            border: 2px solid #333;
+            background-color: #87CEEB;
+        }
+        .controls {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        button {
+            padding: 8px 14px;
+            font-size: 14px;
+            cursor: pointer;
+            border: 1px solid #666;
+            border-radius: 4px;
+            background-color: #fff;
+        }
+        button:active {
+            background-color: #ddd;
+        }
+    </style>
+</head>
+<body onload="startGame()">
+
+    <canvas id="gameCanvas" width="600" height="320"></canvas>
+
+    <div class="controls">
+        <button onmousedown="moveUp()" onmouseup="stopMove()" ontouchstart="moveUp()" ontouchend="stopMove()">↑</button>
+        <button onmousedown="moveDown()" onmouseup="stopMove()" ontouchstart="moveDown()" ontouchend="stopMove()">↓</button>
+        <button onmousedown="moveLeft()" onmouseup="stopMove()" ontouchstart="moveLeft()" ontouchend="stopMove()">←</button>
+        <button onmousedown="moveRight()" onmouseup="stopMove()" ontouchstart="moveRight()" ontouchend="stopMove()">→</button>
+        <button onclick="toggleEnvironment()">Day / Night</button>
+        <button id="pauseBtn" onclick="togglePause()">Pause</button>
+    </div>
+
+    <script>
+        var canvas = document.getElementById("gameCanvas");
+        var ctx = canvas.getContext("2d");
+
+        var isNight = false;
+        var isPaused = false;
+        var gameInterval;
+
+        var player = {
+            x: 120,
+            y: 120,
+            width: 50,
+            height: 30,
+            speedX: 0,
+            speedY: 0,
+            idleImg: new Image(),
+            moveImg: new Image()
+        };
+
+        var bgLayers = [];
+
+        function createLayerPNG(type, nightMode) {
+            var tempCanvas = document.createElement("canvas");
+            tempCanvas.width = 600;
+            tempCanvas.height = 320;
+            var tCtx = tempCanvas.getContext("2d");
+
+            if (type === "sky") {
+                tCtx.fillStyle = nightMode ? "#141e30" : "#ffd89b";
+                tCtx.fillRect(0, 0, 600, 320);
+
+                if (nightMode) {
+                    tCtx.fillStyle = "#f5f3ce";
+                    tCtx.beginPath();
+                    tCtx.arc(480, 65, 25, 0, Math.PI * 2);
+                    tCtx.fill();
+                    tCtx.fillStyle = "#141e30";
+                    tCtx.beginPath();
+                    tCtx.arc(490, 60, 22, 0, Math.PI * 2);
+                    tCtx.fill();
+                } else {
+                    tCtx.fillStyle = "#fff5cc";
+                    tCtx.beginPath();
+                    tCtx.arc(480, 65, 28, 0, Math.PI * 2);
+                    tCtx.fill();
+                }
+            } else if (type === "mountain") {
+                tCtx.fillStyle = nightMode ? "#2c3e50" : "#c08474";
+                tCtx.beginPath();
+                tCtx.moveTo(0, 320);
+                tCtx.lineTo(0, 180);
+                tCtx.lineTo(100, 110);
+                tCtx.lineTo(220, 200);
+                tCtx.lineTo(350, 95);
+                tCtx.lineTo(480, 190);
+                tCtx.lineTo(600, 180);
+                tCtx.lineTo(600, 320);
+                tCtx.closePath();
+                tCtx.fill();
+            } else if (type === "city") {
+                var buildings = [
+                    {x: 0, w: 50, h: 90}, {x: 55, w: 45, h: 130}, {x: 105, w: 60, h: 80},
+                    {x: 170, w: 50, h: 150}, {x: 225, w: 55, h: 100}, {x: 285, w: 65, h: 140},
+                    {x: 355, w: 45, h: 95}, {x: 405, w: 60, h: 160}, {x: 470, w: 55, h: 110},
+                    {x: 530, w: 70, h: 90}
+                ];
+                for (var i = 0; i < buildings.length; i++) {
+                    var b = buildings[i];
+                    tCtx.fillStyle = nightMode ? "#0f172a" : "#6d597a";
+                    tCtx.fillRect(b.x, 320 - b.h, b.w, b.h);
+
+                    tCtx.fillStyle = nightMode ? "#facc15" : "#e2e8f0";
+                    for (var wy = 320 - b.h + 12; wy < 305; wy += 18) {
+                        for (var wx = b.x + 8; wx < b.x + b.w - 10; wx += 14) {
+                            tCtx.fillRect(wx, wy, 6, 8);
+                        }
+                    }
+                }
+            }
+            return tempCanvas.toDataURL("image/png");
+        }
+
+        function createCharacterPNG(isMoving) {
+            var tempCanvas = document.createElement("canvas");
+            tempCanvas.width = 50;
+            tempCanvas.height = 30;
+            var tCtx = tempCanvas.getContext("2d");
+
+            if (isMoving) {
+                tCtx.fillStyle = "#ff5722";
+                tCtx.beginPath();
+                tCtx.moveTo(10, 14);
+                tCtx.lineTo(0, 18);
+                tCtx.lineTo(10, 22);
+                tCtx.closePath();
+                tCtx.fill();
+            }
+
+            tCtx.fillStyle = "#a5f3fc";
+            tCtx.beginPath();
+            tCtx.arc(28, 13, 10, Math.PI, 0);
+            tCtx.fill();
+
+            tCtx.fillStyle = "#e2e8f0";
+            tCtx.beginPath();
+            tCtx.ellipse(28, 17, 20, 7, 0, 0, Math.PI * 2);
+            tCtx.fill();
+
+            return tempCanvas.toDataURL("image/png");
+        }
+
+        function startGame() {
+            player.idleImg.src = createCharacterPNG(false);
+            player.moveImg.src = createCharacterPNG(true);
+
+            bgLayers = [
+                { img: new Image(), x: 0, speed: 0.4, type: "sky" },
+                { img: new Image(), x: 0, speed: 1.2, type: "mountain" },
+                { img: new Image(), x: 0, speed: 2.5, type: "city" }
+            ];
+            updateBackgroundImages();
+
+            gameInterval = setInterval(updateGameArea, 20);
+        }
+
+        function updateBackgroundImages() {
+            for (var i = 0; i < bgLayers.length; i++) {
+                bgLayers[i].img.src = createLayerPNG(bgLayers[i].type, isNight);
+            }
+        }
+
+        function toggleEnvironment() {
+            isNight = !isNight;
+            updateBackgroundImages();
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            document.getElementById("pauseBtn").innerText = isPaused ? "Resume" : "Pause";
+        }
+
+        function updateGameArea() {
+            if (isPaused) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (var i = 0; i < bgLayers.length; i++) {
+                var layer = bgLayers[i];
+                layer.x -= layer.speed;
+
+                if (layer.x <= -canvas.width) {
+                    layer.x = 0;
+                }
+
+                ctx.drawImage(layer.img, layer.x, 0, canvas.width, canvas.height);
+                ctx.drawImage(layer.img, layer.x + canvas.width, 0, canvas.width, canvas.height);
+            }
+
+            player.x += player.speedX;
+            player.y += player.speedY;
+
+            if (player.x < 0) player.x = 0;
+            if (player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+            if (player.y < 0) player.y = 0;
+            if (player.y > canvas.height - player.height) player.y = canvas.height - player.height;
+
+            var isMoving = (player.speedX !== 0 || player.speedY !== 0);
+            var currentPlayerImg = isMoving ? player.moveImg : player.idleImg;
+            ctx.drawImage(currentPlayerImg, player.x, player.y, player.width, player.height);
+        }
+
+        function moveUp()    { player.speedY = -3; }
+        function moveDown()  { player.speedY = 3; }
+        function moveLeft()  { player.speedX = -3; }
+        function moveRight() { player.speedX = 3; }
+        function stopMove()  { player.speedX = 0; player.speedY = 0; }
+
+        window.addEventListener("keydown", function(e) {
+            if (e.key === "ArrowUp")    moveUp();
+            if (e.key === "ArrowDown")  moveDown();
+            if (e.key === "ArrowLeft")  moveLeft();
+            if (e.key === "ArrowRight") moveRight();
+        });
+
+        window.addEventListener("keyup", function(e) {
+            if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                player.speedY = 0;
+            }
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                player.speedX = 0;
+            }
+        });
+    </script>
+</body>
+</html>
