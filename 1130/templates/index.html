@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>台灣彩券開獎號碼查詢</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 30px;
+            line-height: 1.6;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 12px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            max-width: 600px;
+        }
+        th, td {
+            border: 1px solid #999999;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #eeeeee;
+        }
+        .special {
+            color: red;
+            font-weight: bold;
+        }
+        .error {
+            color: red;
+            border: 1px solid red;
+            padding: 10px;
+            margin-bottom: 15px;
+            max-width: 578px;
+        }
+        button {
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>台灣彩券最新開獎號碼</h1>
+
+    {% if error %}
+        <div class="error">
+            錯誤訊息：{{ error }}
+        </div>
+    {% endif %}
+
+    <div class="top-bar">
+        <span>最後更新時間：{{ updated_at or '尚未更新' }}</span>
+        <form action="/" method="get" style="margin: 0;">
+            <input type="hidden" name="refresh" value="1">
+            <button type="submit">重新抓取資料</button>
+        </form>
+    </div>
+
+    {% if lotteries %}
+        <table>
+            <thead>
+                <tr>
+                    <th>彩券種類</th>
+                    <th>期數 / 日期</th>
+                    <th>一般號碼</th>
+                    <th>特別號</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in lotteries %}
+                <tr>
+                    <td>{{ item.name }}</td>
+                    <td>{{ item.draw_info }}</td>
+                    <td>{{ item.main_numbers | join(', ') }}</td>
+                    <td class="special">{{ item.special_number or '無' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+</body>
+</html>
