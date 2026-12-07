@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Booking Details</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f9f9f9;
+        }
+        .container {
+            max-width: 550px;
+            background-color: #ffffff;
+            padding: 25px;
+            border: 1px solid #cccccc;
+        }
+        h1 {
+            margin-top: 0;
+            font-size: 24px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #cccccc;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #eeeeee;
+            width: 40%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Booking Details</h1>
+
+        {% if booking %}
+            <table>
+                <tr>
+                    <th>Booking ID</th>
+                    <td>{{ booking.booking_id }}</td>
+                </tr>
+                <tr>
+                    <th>Customer Name</th>
+                    <td>{{ booking.customer_name }}</td>
+                </tr>
+                <tr>
+                    <th>Contact Info.</th>
+                    <td>{{ booking.contact_info }}</td>
+                </tr>
+                <tr>
+                    <th>Room Number</th>
+                    <td>{{ booking.room_number }}</td>
+                </tr>
+                <tr>
+                    <th>Room Type</th>
+                    <td>{{ booking.room_type }}</td>
+                </tr>
+                <tr>
+                    <th>Check-in Date</th>
+                    <td>{{ booking.check_in_date }}</td>
+                </tr>
+                <tr>
+                    <th>Check-out Date</th>
+                    <td>{{ booking.check_out_date }}</td>
+                </tr>
+                <tr>
+                    <th>Status</th>
+                    <td>{{ booking.status }}</td>
+                </tr>
+            </table>
+        {% else %}
+            <p>Booking not found</p>
+        {% endif %}
+
+        <a href="/">Back to Booking Search</a>
+    </div>
+</body>
+</html>

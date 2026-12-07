@@ -56,9 +56,10 @@
         var isPaused = false;
         var gameInterval;
 
+        var playerStart = { x: 120, y: 120 };
         var player = {
-            x: 120,
-            y: 120,
+            x: playerStart.x,
+            y: playerStart.y,
             width: 50,
             height: 30,
             speedX: 0,
@@ -68,6 +69,25 @@
         };
 
         var bgLayers = [];
+        var obstacleWidth = 24;
+        var obstacleSpacing = 200;
+        var obstacleSpeed = 2.5;
+        var obstacleColumns = [];
+
+        function createObstacleColumn(x) {
+            var gapHeight = 108 + Math.floor(Math.random() * 49);
+            var minWallHeight = 42;
+            var gapTop = minWallHeight + Math.floor(Math.random() * (canvas.height - gapHeight - 2 * minWallHeight + 1));
+            return { x: x, gapTop: gapTop, gapBottom: gapTop + gapHeight };
+        }
+
+        function resetObstacleColumns() {
+            var firstX = playerStart.x + player.width + 80;
+            var columnCount = Math.ceil(canvas.width / obstacleSpacing) + 1;
+            obstacleColumns = Array.from({ length: columnCount }, function(_, index) {
+                return createObstacleColumn(firstX + index * obstacleSpacing);
+            });
+        }
 
         function createLayerPNG(type, nightMode) {
             var tempCanvas = document.createElement("canvas");
@@ -169,6 +189,7 @@
                 { img: new Image(), x: 0, speed: 2.5, type: "city" }
             ];
             updateBackgroundImages();
+            resetObstacleColumns();
 
             gameInterval = setInterval(updateGameArea, 20);
         }
@@ -189,6 +210,61 @@
             document.getElementById("pauseBtn").innerText = isPaused ? "Resume" : "Pause";
         }
 
+        function overlapsObstacle(column, x, y) {
+            return x < column.x + obstacleWidth && x + player.width > column.x &&
+                (y < column.gapTop || y + player.height > column.gapBottom);
+        }
+
+        function canMoveTo(x, y) {
+            return !obstacleColumns.some(function(column) {
+                return overlapsObstacle(column, x, y);
+            });
+        }
+
+        function scrollObstacleColumns() {
+            for (var column of obstacleColumns) {
+                column.x -= obstacleSpeed;
+                if (overlapsObstacle(column, player.x, player.y)) {
+                    // A scrolling wall can push the player until they reach the left edge.
+                    player.x = column.x - player.width;
+                    if (player.x < 0) {
+                        player.x = playerStart.x;
+                        player.y = playerStart.y;
+                        resetObstacleColumns();
+                        return;
+                    }
+                }
+            }
+
+            if (obstacleColumns[0].x + obstacleWidth <= 0) {
+                obstacleColumns.shift();
+                var lastColumn = obstacleColumns[obstacleColumns.length - 1];
+                obstacleColumns.push(createObstacleColumn(lastColumn.x + obstacleSpacing));
+            }
+        }
+
+        function drawObstacleColumns() {
+            var colors = isNight
+                ? { shadow: "#24275b", face: "#5759a8", rim: "#b4bcff" }
+                : { shadow: "#164a50", face: "#27847c", rim: "#a1e3ca" };
+
+            for (var column of obstacleColumns) {
+                if (column.x >= canvas.width) continue;
+
+                var shade = ctx.createLinearGradient(column.x, 0, column.x + obstacleWidth, 0);
+                shade.addColorStop(0, colors.shadow);
+                shade.addColorStop(0.24, colors.face);
+                shade.addColorStop(1, colors.shadow);
+                ctx.fillStyle = shade;
+                ctx.fillRect(column.x, 0, obstacleWidth, column.gapTop);
+                ctx.fillRect(column.x, column.gapBottom, obstacleWidth, canvas.height - column.gapBottom);
+
+                ctx.fillStyle = colors.rim;
+                ctx.fillRect(column.x, column.gapTop - 3, obstacleWidth, 3);
+                ctx.fillRect(column.x, column.gapBottom, obstacleWidth, 3);
+            }
+        }
+
         function updateGameArea() {
             if (isPaused) return;
 
@@ -206,13 +282,13 @@
                 ctx.drawImage(layer.img, layer.x + canvas.width, 0, canvas.width, canvas.height);
             }
 
-            player.x += player.speedX;
-            player.y += player.speedY;
+            var nextX = Math.max(0, Math.min(player.x + player.speedX, canvas.width - player.width));
+            var nextY = Math.max(0, Math.min(player.y + player.speedY, canvas.height - player.height));
+            if (canMoveTo(nextX, player.y)) player.x = nextX;
+            if (canMoveTo(player.x, nextY)) player.y = nextY;
 
-            if (player.x < 0) player.x = 0;
-            if (player.x > canvas.width - player.width) player.x = canvas.width - player.width;
-            if (player.y < 0) player.y = 0;
-            if (player.y > canvas.height - player.height) player.y = canvas.height - player.height;
+            scrollObstacleColumns();
+            drawObstacleColumns();
 
             var isMoving = (player.speedX !== 0 || player.speedY !== 0);
             var currentPlayerImg = isMoving ? player.moveImg : player.idleImg;
