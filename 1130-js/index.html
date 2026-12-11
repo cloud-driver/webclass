@@ -46,6 +46,7 @@
         <button onmousedown="moveRight()" onmouseup="stopMove()" ontouchstart="moveRight()" ontouchend="stopMove()">→</button>
         <button onclick="toggleEnvironment()">Day / Night</button>
         <button id="pauseBtn" onclick="togglePause()">Pause</button>
+        <button onclick="restartGame()">Restart</button>
     </div>
 
     <script>
@@ -54,6 +55,7 @@
 
         var isNight = false;
         var isPaused = false;
+        var isGameOver = false;
         var gameInterval;
 
         var playerStart = { x: 120, y: 120 };
@@ -206,8 +208,33 @@
         }
 
         function togglePause() {
+            if (isGameOver) return;
             isPaused = !isPaused;
             document.getElementById("pauseBtn").innerText = isPaused ? "Resume" : "Pause";
+        }
+
+        function restartGame() {
+            isGameOver = false;
+            isPaused = false;
+            document.getElementById("pauseBtn").innerText = "Pause";
+            player.x = playerStart.x;
+            player.y = playerStart.y;
+            stopMove();
+            resetObstacleColumns();
+        }
+
+        function drawGameOver() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.font = "bold 36px Arial, sans-serif";
+            ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 10);
+
+            ctx.font = "16px Arial, sans-serif";
+            ctx.fillText("Press Space / Enter or click Restart", canvas.width / 2, canvas.height / 2 + 24);
+            ctx.textAlign = "start";
         }
 
         function overlapsObstacle(column, x, y) {
@@ -215,8 +242,8 @@
                 (y < column.gapTop || y + player.height > column.gapBottom);
         }
 
-        function canMoveTo(x, y) {
-            return !obstacleColumns.some(function(column) {
+        function hasObstacleCollision(x, y) {
+            return obstacleColumns.some(function(column) {
                 return overlapsObstacle(column, x, y);
             });
         }
@@ -224,16 +251,6 @@
         function scrollObstacleColumns() {
             for (var column of obstacleColumns) {
                 column.x -= obstacleSpeed;
-                if (overlapsObstacle(column, player.x, player.y)) {
-                    // A scrolling wall can push the player until they reach the left edge.
-                    player.x = column.x - player.width;
-                    if (player.x < 0) {
-                        player.x = playerStart.x;
-                        player.y = playerStart.y;
-                        resetObstacleColumns();
-                        return;
-                    }
-                }
             }
 
             if (obstacleColumns[0].x + obstacleWidth <= 0) {
@@ -266,7 +283,7 @@
         }
 
         function updateGameArea() {
-            if (isPaused) return;
+            if (isPaused || isGameOver) return;
 
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -282,10 +299,8 @@
                 ctx.drawImage(layer.img, layer.x + canvas.width, 0, canvas.width, canvas.height);
             }
 
-            var nextX = Math.max(0, Math.min(player.x + player.speedX, canvas.width - player.width));
-            var nextY = Math.max(0, Math.min(player.y + player.speedY, canvas.height - player.height));
-            if (canMoveTo(nextX, player.y)) player.x = nextX;
-            if (canMoveTo(player.x, nextY)) player.y = nextY;
+            player.x = Math.max(0, Math.min(player.x + player.speedX, canvas.width - player.width));
+            player.y = Math.max(0, Math.min(player.y + player.speedY, canvas.height - player.height));
 
             scrollObstacleColumns();
             drawObstacleColumns();
@@ -293,6 +308,12 @@
             var isMoving = (player.speedX !== 0 || player.speedY !== 0);
             var currentPlayerImg = isMoving ? player.moveImg : player.idleImg;
             ctx.drawImage(currentPlayerImg, player.x, player.y, player.width, player.height);
+
+            if (hasObstacleCollision(player.x, player.y)) {
+                isGameOver = true;
+                stopMove();
+                drawGameOver();
+            }
         }
 
         function moveUp()    { player.speedY = -3; }
@@ -302,6 +323,13 @@
         function stopMove()  { player.speedX = 0; player.speedY = 0; }
 
         window.addEventListener("keydown", function(e) {
+            if (isGameOver) {
+                if (e.key === " " || e.key === "Enter") {
+                    e.preventDefault();
+                    restartGame();
+                }
+                return;
+            }
             if (e.key === "ArrowUp")    moveUp();
             if (e.key === "ArrowDown")  moveDown();
             if (e.key === "ArrowLeft")  moveLeft();
